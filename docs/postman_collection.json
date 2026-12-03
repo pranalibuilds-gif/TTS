@@ -1,0 +1,151 @@
+{
+  "info": {
+    "_postman_id": "4aabf01e-a728-4c12-8d15-f59df1050017",
+    "name": "Voxa TTS API",
+    "description": "Local end-to-end API flow. Run in order; login and create-generation requests save token and generationId collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "apiUrl", "value": "http://localhost:8000" },
+    { "key": "email", "value": "reader@example.com" },
+    { "key": "password", "value": "secure-password" },
+    { "key": "token", "value": "" },
+    { "key": "generationId", "value": "" },
+    { "key": "languageCode", "value": "en-US" },
+    { "key": "voiceName", "value": "en-US-Fake-Female" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{apiUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login succeeds', function () { pm.response.to.have.status(200); });",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('token', data.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{apiUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Current user",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{apiUrl}}/api/auth/me"
+      }
+    },
+    {
+      "name": "Voices",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{apiUrl}}/api/voices?language={{languageCode}}"
+      }
+    },
+    {
+      "name": "Create generation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Generation created', function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('generationId', data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"A short passage to listen to.\",\n  \"language_code\": \"{{languageCode}}\",\n  \"voice_name\": \"{{voiceName}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{apiUrl}}/api/tts"
+      }
+    },
+    {
+      "name": "List generations",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{apiUrl}}/api/generations?favorites_only=false&limit=50&offset=0"
+      }
+    },
+    {
+      "name": "Stream generation audio",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{apiUrl}}/api/generations/{{generationId}}/audio"
+      }
+    },
+    {
+      "name": "Favorite generation",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_favorite\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{apiUrl}}/api/generations/{{generationId}}/favorite"
+      }
+    },
+    {
+      "name": "Delete generation",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{apiUrl}}/api/generations/{{generationId}}"
+      }
+    }
+  ]
+}
